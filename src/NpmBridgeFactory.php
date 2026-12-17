@@ -31,23 +31,18 @@ class NpmBridgeFactory
      * @param NpmClient       $client       The client to use.
      */
     public function __construct(
-        NpmVendorFinder $vendorFinder,
-        NpmClient $client
+        private readonly NpmVendorFinder $vendorFinder,
+        private readonly NpmClient $client,
     ) {
-        $this->vendorFinder = $vendorFinder;
-        $this->client = $client;
     }
 
     /**
      * Construct a new Composer NPM bridge plugin.
      *
-     * @param IOInterface $io The i/o interface to use.
+     * @param \Composer\IO\IOInterface $io The i/o interface to use.
      */
     public function createBridge(IOInterface $io): NpmBridge
     {
         return new NpmBridge($io, $this->vendorFinder, $this->client);
     }
-
-    private $vendorFinder;
-    private $client;
 }

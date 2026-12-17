@@ -12,7 +12,7 @@ use Symfony\Component\Process\ExecutableFinder;
  */
 class NpmClient
 {
-    const DEFAULT_TIMEOUT = 300;
+    public const DEFAULT_TIMEOUT = 300;
 
     /**
      * Create a new NPM client.
@@ -29,21 +29,19 @@ class NpmClient
      *
      * @access private
      *
-     * @param ProcessExecutor  $processExecutor      The process executor to use.
-     * @param ExecutableFinder $executableFinder     The executable finder to use.
+     * @param \Composer\Util\ProcessExecutor  $processExecutor      The process executor to use.
+     * @param \Symfony\Component\Process\ExecutableFinder $executableFinder     The executable finder to use.
      * @param callable         $getcwd               The getcwd() implementation to use.
      * @param callable         $chdir                The chdir() implementation to use.
      * @param string           $processExecutorClass The ProcessExecutor implementation to use.
      */
     public function __construct(
-        ProcessExecutor $processExecutor,
-        ExecutableFinder $executableFinder,
+        private readonly ProcessExecutor $processExecutor,
+        private readonly ExecutableFinder $executableFinder,
         $getcwd = 'getcwd',
         $chdir = 'chdir',
         string $processExecutorClass = ProcessExecutor::class
     ) {
-        $this->processExecutor = $processExecutor;
-        $this->executableFinder = $executableFinder;
         $this->getcwd = $getcwd;
         $this->chdir = $chdir;
 
@@ -59,10 +57,10 @@ class NpmClient
      * @param bool        $isDevMode True if dev dependencies should be included.
      * @param int|null    $timeout   The process timeout, in seconds.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
-     * @throws NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException      If the npm executable cannot be located.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
      */
-    public function install(string $path = null, bool $isDevMode = true, int $timeout = null)
+    public function install(string $path = null, bool $isDevMode = true, int $timeout = null): void
     {
         if ($isDevMode) {
             $arguments = ['install'];
@@ -70,9 +68,7 @@ class NpmClient
             $arguments = ['install', '--omit=dev'];
         }
 
-        if ($timeout === null) {
-            $timeout = self::DEFAULT_TIMEOUT;
-        }
+        $timeout ??= self::DEFAULT_TIMEOUT;
 
         $this->executeNpm($arguments, $path, $timeout);
     }
@@ -83,14 +79,12 @@ class NpmClient
      * @param string|null $path    The path to the NPM project, or null to use the current working directory.
      * @param int         $timeout The process timeout, in seconds.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
-     * @throws NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException      If the npm executable cannot be located.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
      */
-    public function update(string $path = null, int $timeout = null)
+    public function update(string $path = null, int $timeout = null): void
     {
-        if ($timeout === null) {
-            $timeout = self::DEFAULT_TIMEOUT;
-        }
+        $timeout ??= self::DEFAULT_TIMEOUT;
 
         $this->executeNpm(['update'], $path, $timeout);
     }
@@ -100,12 +94,12 @@ class NpmClient
      *
      * @return bool True if available.
      */
-    public function isAvailable()
+    public function isAvailable(): bool
     {
         return null !== $this->npmPath();
     }
 
-    private function executeNpm($arguments, $workingDirectoryPath, $timeout)
+    private function executeNpm(array $arguments, ?string $workingDirectoryPath, int $timeout): void
     {
         $npmPath = $this->npmPath();
 
@@ -114,7 +108,7 @@ class NpmClient
         }
 
         array_unshift($arguments, $npmPath);
-        $command = implode(' ', array_map('escapeshellarg', $arguments));
+        $command = implode(' ', array_map(escapeshellarg(...), $arguments));
 
         if (null !== $workingDirectoryPath) {
             $previousWorkingDirectoryPath = call_user_func($this->getcwd);
@@ -137,7 +131,7 @@ class NpmClient
         }
     }
 
-    private function npmPath()
+    private function npmPath(): ?string
     {
         if (!$this->npmPathChecked) {
             $this->npmPath = $this->executableFinder->find('npm');
@@ -146,13 +140,10 @@ class NpmClient
 
         return $this->npmPath;
     }
-
-    private $processExecutor;
-    private $executableFinder;
     private $getcwd;
     private $chdir;
-    private $npmPath;
-    private $npmPathChecked;
-    private $getTimeout;
-    private $setTimeout;
+    private ?string $npmPath = null;
+    private ?bool $npmPathChecked = null;
+    private readonly array $getTimeout;
+    private readonly array $setTimeout;
 }
