@@ -2,3 +2,4 @@
 /artifacts/
 /composer.lock
 /vendor/
+/.idea
