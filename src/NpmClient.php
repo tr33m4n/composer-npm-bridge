@@ -99,10 +99,6 @@ class NpmClient
     }
 
     /**
-     * @param array $arguments
-     * @param string|null $workingDirectoryPath
-     * @param int $timeout
-     * @return void
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
      */

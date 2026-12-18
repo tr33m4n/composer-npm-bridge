@@ -20,7 +20,7 @@ final class NpmCommandFailedException extends Exception
     public function __construct(private readonly string $command, Exception $cause = null)
     {
         parent::__construct(
-            sprintf('Execution of %s failed.', var_export($this->command, true)),
+            sprintf('Execution of %s failed.', var_export($command, true)),
             0,
             $cause
         );

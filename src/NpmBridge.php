@@ -123,8 +123,6 @@ class NpmBridge
     }
 
     /**
-     * @param \Composer\Composer $composer
-     * @return void
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
      */
