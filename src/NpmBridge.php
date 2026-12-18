@@ -171,17 +171,29 @@ class NpmBridge
         }
     }
 
+    /**
+     * @param array<mixed> $extra
+     */
     private function packageTimeout(array $extra): ?int
     {
-        if (isset($extra[self::EXTRA_KEY][self::EXTRA_KEY_TIMEOUT])) {
-            return intval($extra[self::EXTRA_KEY][self::EXTRA_KEY_TIMEOUT]);
+        $options = $extra[self::EXTRA_KEY] ?? null;
+
+        if (!is_array($options)) {
+            return null;
         }
 
-        return null;
+        $timeout = $options[self::EXTRA_KEY_TIMEOUT] ?? null;
+
+        return is_scalar($timeout) ? intval($timeout) : null;
     }
 
+    /**
+     * @param array<mixed> $extra
+     */
     private function isPackageOptional(array $extra): bool
     {
-        return !empty($extra[self::EXTRA_KEY][self::EXTRA_KEY_OPTIONAL]);
+        $options = $extra[self::EXTRA_KEY] ?? null;
+
+        return is_array($options) && !empty($options[self::EXTRA_KEY_OPTIONAL]);
     }
 }

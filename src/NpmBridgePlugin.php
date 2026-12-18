@@ -47,7 +47,7 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
     /**
      * Get the event subscriber configuration for this plugin.
      *
-     * @return array<string,string> The events to listen to, and their associated handlers.
+     * @return array<string, array{string, int}> The events to listen to, and their associated handlers.
      */
     public static function getSubscribedEvents(): array
     {
@@ -91,7 +91,7 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
             ->update($event->getComposer());
     }
 
-    private readonly ?NpmBridgeFactory $bridgeFactory;
+    private readonly NpmBridgeFactory $bridgeFactory;
 
     /**
      * Remove any hooks from Composer

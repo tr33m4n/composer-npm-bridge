@@ -2,9 +2,11 @@
 
 namespace Eloquent\Composer\NpmBridge;
 
+use Closure;
 use Composer\Util\ProcessExecutor;
 use Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException;
 use Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException;
+use RuntimeException;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -31,22 +33,22 @@ class NpmClient
      *
      * @param \Composer\Util\ProcessExecutor $processExecutor The process executor to use.
      * @param \Symfony\Component\Process\ExecutableFinder $executableFinder The executable finder to use.
-     * @param callable|string $getcwd The getcwd() implementation to use.
-     * @param callable|string $chdir The chdir() implementation to use.
-     * @param string $processExecutorClass The ProcessExecutor implementation to use.
+     * @param callable(): (string|false) $getcwd The getcwd() implementation to use.
+     * @param callable(string): bool $chdir The chdir() implementation to use.
+     * @param class-string<\Composer\Util\ProcessExecutor> $processExecutorClass The process executor class.
      */
     public function __construct(
         private readonly ProcessExecutor $processExecutor,
         private readonly ExecutableFinder $executableFinder,
-        callable | string $getcwd = 'getcwd',
-        callable | string $chdir = 'chdir',
+        callable $getcwd = 'getcwd',
+        callable $chdir = 'chdir',
         string $processExecutorClass = ProcessExecutor::class
     ) {
-        $this->getcwd = $getcwd;
-        $this->chdir = $chdir;
+        $this->getcwd = $getcwd(...);
+        $this->chdir = $chdir(...);
 
-        $this->getTimeout = [$processExecutorClass, 'getTimeout'];
-        $this->setTimeout = [$processExecutorClass, 'setTimeout'];
+        $this->getTimeout = $processExecutorClass::getTimeout(...);
+        $this->setTimeout = $processExecutorClass::setTimeout(...);
     }
 
     /**
@@ -99,6 +101,8 @@ class NpmClient
     }
 
     /**
+     * @param list<string> $arguments
+     *
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
      */
@@ -115,6 +119,11 @@ class NpmClient
 
         if (null !== $workingDirectoryPath) {
             $previousWorkingDirectoryPath = call_user_func($this->getcwd);
+
+            if ($previousWorkingDirectoryPath === false) {
+                throw new RuntimeException('Unable to determine the current working directory.');
+            }
+
             call_user_func($this->chdir, $workingDirectoryPath);
         }
 
@@ -144,10 +153,26 @@ class NpmClient
         return $this->npmPath;
     }
 
-    private $getcwd;
-    private $chdir;
+    /**
+     * @var \Closure(): (string|false)
+     */
+    private readonly Closure $getcwd;
+
+    /**
+     * @var \Closure(string): bool
+     */
+    private readonly Closure $chdir;
+
     private ?string $npmPath = null;
     private ?bool $npmPathChecked = null;
-    private readonly array $getTimeout;
-    private readonly array $setTimeout;
+
+    /**
+     * @var \Closure(): int
+     */
+    private readonly Closure $getTimeout;
+
+    /**
+     * @var \Closure(int): void
+     */
+    private readonly Closure $setTimeout;
 }
