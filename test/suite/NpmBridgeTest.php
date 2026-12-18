@@ -58,7 +58,7 @@ class NpmBridgeTest extends TestCase
 
         $this->linkRoot1 = new Link('vendor/package', 'vendorX/packageX', new Constraint('=', '1.0.0.0'));
         $this->linkRoot2 = new Link('vendor/package', 'vendorY/packageY', new Constraint('=', '1.0.0.0'));
-        $this->linkRoot3 = new Link('vendor/package', 'eloquent/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
+        $this->linkRoot3 = new Link('vendor/package', 'tr33m4n/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
 
         $installationManager = $this->createStub(InstallationManager::class);
         $installationManager->method('getInstallPath')->willReturnCallback(

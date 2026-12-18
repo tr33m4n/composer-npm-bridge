@@ -29,9 +29,9 @@ class NpmBridgeFactoryTest extends TestCase
         $composer = new Composer();
         $package = new RootPackage('vendor/package', '1.0.0.0', '1.0.0');
         $package->setRequires([
-            'eloquent/composer-npm-bridge' => new Link(
+            'tr33m4n/composer-npm-bridge' => new Link(
                 'vendor/package',
-                'eloquent/composer-npm-bridge',
+                'tr33m4n/composer-npm-bridge',
                 new Constraint('=', '1.0.0.0')
             ),
         ]);

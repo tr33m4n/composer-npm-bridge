@@ -39,10 +39,10 @@ class NpmVendorFinderTest extends TestCase
         $linkA1 = new Link('vendorA/packageA', 'vendorX/packageX', new Constraint('=', '1.0.0.0'));
         $linkA2 = new Link('vendorA/packageA', 'vendorY/packageY', new Constraint('=', '1.0.0.0'));
         $linkB1 = new Link('vendorB/packageB', 'vendorZ/packageZ', new Constraint('=', '1.0.0.0'));
-        $linkB2 = new Link('vendorB/packageB', 'eloquent/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
+        $linkB2 = new Link('vendorB/packageB', 'tr33m4n/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
         $linkC1 = new Link('vendorC/packageC', 'vendorZ/packageZ', new Constraint('=', '1.0.0.0'));
-        $linkC2 = new Link('vendorC/packageC', 'eloquent/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
-        $linkD1 = new Link('vendorD/packageD', 'eloquent/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
+        $linkC2 = new Link('vendorC/packageC', 'tr33m4n/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
+        $linkD1 = new Link('vendorD/packageD', 'tr33m4n/composer-npm-bridge', new Constraint('=', '1.0.0.0'));
         $linkD2 = new Link('vendorD/packageD', 'vendorZ/packageZ', new Constraint('=', '1.0.0.0'));
 
         $this->composer->setRepositoryManager($repositoryManager);

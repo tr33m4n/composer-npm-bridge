@@ -20,6 +20,9 @@
         "php": ">=8.2",
         "composer-plugin-api": "^2"
     },
+    "conflict": {
+        "eloquent/composer-npm-bridge": "*"
+    },
     "require-dev": {
         "composer/composer": "^2",
         "friendsofphp/php-cs-fixer": "^3.95",
