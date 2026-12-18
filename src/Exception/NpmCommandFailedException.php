@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Eloquent\Composer\NpmBridge\Exception;
 
 use Exception;
@@ -12,13 +14,11 @@ final class NpmCommandFailedException extends Exception
     /**
      * Construct a new NPM command failed exception.
      *
-     * @param string         $command The executed command.
-     * @param Exception|null $cause   The cause, if available.
+     * @param string $command The executed command.
+     * @param \Exception|null $cause The cause, if available.
      */
-    public function __construct(string $command, Exception $cause = null)
+    public function __construct(private readonly string $command, Exception $cause = null)
     {
-        $this->command = $command;
-
         parent::__construct(
             sprintf('Execution of %s failed.', var_export($command, true)),
             0,
@@ -35,6 +35,4 @@ final class NpmCommandFailedException extends Exception
     {
         return $this->command;
     }
-
-    private $command;
 }

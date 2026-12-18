@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Eloquent\Composer\NpmBridge;
 
 use Composer\Composer;
@@ -8,7 +10,6 @@ use Composer\IO\IOInterface;
 use Composer\Plugin\PluginInterface;
 use Composer\Script\Event;
 use Composer\Script\ScriptEvents;
-use Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException;
 
 /**
  * A Composer plugin to facilitate NPM integration.
@@ -22,9 +23,7 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
      */
     public function __construct(NpmBridgeFactory $bridgeFactory = null)
     {
-        if (null === $bridgeFactory) {
-            $bridgeFactory = NpmBridgeFactory::create();
-        }
+        $bridgeFactory ??= NpmBridgeFactory::create();
 
         $this->bridgeFactory = $bridgeFactory;
     }
@@ -32,10 +31,10 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
     /**
      * Activate the plugin.
      *
-     * @param Composer    $composer The main Composer object.
-     * @param IOInterface $io       The i/o interface to use.
+     * @param \Composer\Composer $composer The main Composer object.
+     * @param \Composer\IO\IOInterface $io The i/o interface to use.
      */
-    public function activate(Composer $composer, IOInterface $io)
+    public function activate(Composer $composer, IOInterface $io): void
     {
         // preload classes to prevent errors when removing the plugin
         class_exists(NpmBridge::class);
@@ -48,7 +47,7 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
     /**
      * Get the event subscriber configuration for this plugin.
      *
-     * @return array<string,string> The events to listen to, and their associated handlers.
+     * @return array<string, array{string, int}> The events to listen to, and their associated handlers.
      */
     public static function getSubscribedEvents(): array
     {
@@ -67,12 +66,12 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
     /**
      * Handle post install command events.
      *
-     * @param Event $event The event to handle.
+     * @param \Composer\Script\Event $event The event to handle.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
-     * @throws NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
      */
-    public function onPostInstallCmd(Event $event)
+    public function onPostInstallCmd(Event $event): void
     {
         $this->bridgeFactory->createBridge($event->getIO())
             ->install($event->getComposer(), $event->isDevMode());
@@ -81,42 +80,36 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
     /**
      * Handle post update command events.
      *
-     * @param Event $event The event to handle.
+     * @param \Composer\Script\Event $event The event to handle.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
-     * @throws NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
      */
-    public function onPostUpdateCmd(Event $event)
+    public function onPostUpdateCmd(Event $event): void
     {
         $this->bridgeFactory->createBridge($event->getIO())
             ->update($event->getComposer());
     }
 
-    private $bridgeFactory;
+    private readonly NpmBridgeFactory $bridgeFactory;
 
-  /**
-   * Remove any hooks from Composer
-   *
-   * This will be called when a plugin is deactivated before being
-   * uninstalled, but also before it gets upgraded to a new version
-   * so the old one can be deactivated and the new one activated.
-   *
-   * @param Composer    $composer
-   * @param IOInterface $io
-   */
-  public function deactivate(Composer $composer, IOInterface $io)
-  {
-  }
+    /**
+     * Remove any hooks from Composer
+     *
+     * This will be called when a plugin is deactivated before being
+     * uninstalled, but also before it gets upgraded to a new version
+     * so the old one can be deactivated and the new one activated.
+     */
+    public function deactivate(Composer $composer, IOInterface $io)
+    {
+    }
 
-  /**
-   * Prepare the plugin to be uninstalled
-   *
-   * This will be called after deactivate.
-   *
-   * @param Composer    $composer
-   * @param IOInterface $io
-   */
-  public function uninstall(Composer $composer, IOInterface $io)
-  {
-  }
+    /**
+     * Prepare the plugin to be uninstalled
+     *
+     * This will be called after deactivate.
+     */
+    public function uninstall(Composer $composer, IOInterface $io)
+    {
+    }
 }

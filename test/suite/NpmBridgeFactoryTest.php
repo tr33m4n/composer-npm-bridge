@@ -2,22 +2,51 @@
 
 namespace Eloquent\Composer\NpmBridge;
 
+use Composer\Composer;
 use Composer\IO\NullIO;
+use Composer\Package\Link;
+use Composer\Package\RootPackage;
+use Composer\Semver\Constraint\Constraint;
 use PHPUnit\Framework\TestCase;
 
 class NpmBridgeFactoryTest extends TestCase
 {
-    protected function setUp(): void
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     * @throws \PHPUnit\Framework\MockObject\Exception
+     */
+    public function testCreateBridge(): void
     {
-        $this->factory = NpmBridgeFactory::create();
+        $io = new NullIO();
+        $client = $this->createMock(NpmClient::class);
+        $vendorFinder = $this->createMock(NpmVendorFinder::class);
 
-        $this->io = new NullIO();
+        $factory = new NpmBridgeFactory($vendorFinder, $client);
+        $bridge = $factory->createBridge($io);
+
+        $composer = new Composer();
+        $package = new RootPackage('vendor/package', '1.0.0.0', '1.0.0');
+        $package->setRequires([
+            'eloquent/composer-npm-bridge' => new Link(
+                'vendor/package',
+                'eloquent/composer-npm-bridge',
+                new Constraint('=', '1.0.0.0')
+            ),
+        ]);
+
+        $composer->setPackage($package);
+
+        $client->method('isAvailable')->willReturn(true);
+        $client->expects(self::once())->method('install')->with(null, true, null);
+        $vendorFinder->expects(self::once())->method('find')->with($composer, $bridge)->willReturn([]);
+
+        $bridge->install($composer);
     }
 
-    public function testCreateBridge()
+    public function testCreateDefaultFactory(): void
     {
-        $expected = new NpmBridge($this->io, new NpmVendorFinder(), NpmClient::create());
-
-        $this->assertEquals($expected, $this->factory->createBridge($this->io));
+        self::assertInstanceOf(NpmBridge::class, NpmBridgeFactory::create()->createBridge(new NullIO()));
     }
 }

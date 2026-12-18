@@ -5,47 +5,42 @@ namespace Eloquent\Composer\NpmBridge;
 use Composer\Composer;
 use Composer\IO\IOInterface;
 use Composer\Package\PackageInterface;
-use Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException;
-use Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException;
 
 /**
  * Manages NPM installs, and updates for Composer projects.
  */
 class NpmBridge
 {
-    const EXTRA_KEY = 'npm-bridge';
-    const EXTRA_KEY_OPTIONAL = 'optional';
-    const EXTRA_KEY_TIMEOUT = 'timeout';
+    public const EXTRA_KEY = 'npm-bridge';
+    public const EXTRA_KEY_OPTIONAL = 'optional';
+    public const EXTRA_KEY_TIMEOUT = 'timeout';
 
     /**
      * Construct a new Composer NPM bridge plugin.
      *
      * @access private
      *
-     * @param IOInterface     $io           The i/o interface to use.
+     * @param \Composer\IO\IOInterface $io The i/o interface to use.
      * @param NpmVendorFinder $vendorFinder The vendor finder to use.
-     * @param NpmClient       $client       The NPM client to use.
+     * @param NpmClient $client The NPM client to use.
      */
     public function __construct(
-        IOInterface $io,
-        NpmVendorFinder $vendorFinder,
-        NpmClient $client
+        private readonly IOInterface $io,
+        private readonly NpmVendorFinder $vendorFinder,
+        private readonly NpmClient $client,
     ) {
-        $this->io = $io;
-        $this->vendorFinder = $vendorFinder;
-        $this->client = $client;
     }
 
     /**
      * Install NPM dependencies for a Composer project and its dependencies.
      *
-     * @param Composer $composer  The main Composer object.
-     * @param bool     $isDevMode True if dev mode is enabled.
+     * @param \Composer\Composer $composer The main Composer object.
+     * @param bool $isDevMode True if dev mode is enabled.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
-     * @throws NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException      If the npm executable cannot be located.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
      */
-    public function install(Composer $composer, bool $isDevMode = true)
+    public function install(Composer $composer, bool $isDevMode = true): void
     {
         $this->io->write(
             '<info>Installing NPM dependencies for root project</info>'
@@ -73,12 +68,12 @@ class NpmBridge
     /**
      * Update NPM dependencies for a Composer project and its dependencies.
      *
-     * @param Composer $composer The main Composer object.
+     * @param \Composer\Composer $composer The main Composer object.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
-     * @throws NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException      If the npm executable cannot be located.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
      */
-    public function update(Composer $composer)
+    public function update(Composer $composer): void
     {
         $this->io->write(
             '<info>Updating NPM dependencies for root project</info>'
@@ -101,8 +96,8 @@ class NpmBridge
     /**
      * Returns true if the supplied package requires the Composer NPM bridge.
      *
-     * @param PackageInterface $package                The package to inspect.
-     * @param bool             $includeDevDependencies True if the dev dependencies should also be inspected.
+     * @param \Composer\Package\PackageInterface $package The package to inspect.
+     * @param bool $includeDevDependencies True if the dev dependencies should also be inspected.
      *
      * @return bool True if the package requires the bridge.
      */
@@ -127,7 +122,11 @@ class NpmBridge
         return false;
     }
 
-    private function installForVendors($composer)
+    /**
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    private function installForVendors(Composer $composer): void
     {
         $this->io->write(
             '<info>Installing NPM dependencies for Composer dependencies</info>'
@@ -172,20 +171,29 @@ class NpmBridge
         }
     }
 
-    private function packageTimeout(array $extra) {
-        if (isset($extra[self::EXTRA_KEY][self::EXTRA_KEY_TIMEOUT])) {
-            return intval($extra[self::EXTRA_KEY][self::EXTRA_KEY_TIMEOUT]);
+    /**
+     * @param array<mixed> $extra
+     */
+    private function packageTimeout(array $extra): ?int
+    {
+        $options = $extra[self::EXTRA_KEY] ?? null;
+
+        if (!is_array($options)) {
+            return null;
         }
 
-        return null;
+        $timeout = $options[self::EXTRA_KEY_TIMEOUT] ?? null;
+
+        return is_scalar($timeout) ? intval($timeout) : null;
     }
 
-    private function isPackageOptional(array $extra)
+    /**
+     * @param array<mixed> $extra
+     */
+    private function isPackageOptional(array $extra): bool
     {
-        return !empty($extra[self::EXTRA_KEY][self::EXTRA_KEY_OPTIONAL]);
-    }
+        $options = $extra[self::EXTRA_KEY] ?? null;
 
-    private $io;
-    private $vendorFinder;
-    private $client;
+        return is_array($options) && !empty($options[self::EXTRA_KEY_OPTIONAL]);
+    }
 }

@@ -1,12 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <phpunit
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
     bootstrap="vendor/autoload.php"
-    cacheResultFile="artifacts/test/phpunit.result.cache"
+    cacheDirectory="artifacts/test/phpunit"
     colors="true"
     beStrictAboutChangesToGlobalState="true"
     beStrictAboutOutputDuringTests="true"
     beStrictAboutTestsThatDoNotTestAnything="true"
-    convertErrorsToExceptions="true"
-    verbose="true"
+    displayDetailsOnTestsThatTriggerDeprecations="true"
+    displayDetailsOnPhpunitDeprecations="true"
 >
     <testsuites>
         <testsuite name="main">
@@ -14,15 +17,11 @@
         </testsuite>
     </testsuites>
 
-    <logging>
-        <log type="coverage-text" target="php://stdout" showOnlySummary="true" />
-    </logging>
-
-    <filter>
-        <whitelist>
+    <source>
+        <include>
             <directory>src</directory>
-        </whitelist>
-    </filter>
+        </include>
+    </source>
 
     <php>
         <ini name="error_reporting" value="-1"/>

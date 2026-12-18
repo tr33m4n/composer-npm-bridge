@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Eloquent\Composer\NpmBridge\Exception;
 
 use Exception;
@@ -12,7 +14,7 @@ final class NpmNotFoundException extends Exception
     /**
      * Construct a new npm not found exception.
      *
-     * @param Exception|null $cause The cause, if available.
+     * @param \Exception|null $cause The cause, if available.
      */
     public function __construct(Exception $cause = null)
     {

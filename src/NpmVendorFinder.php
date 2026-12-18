@@ -13,8 +13,8 @@ class NpmVendorFinder
     /**
      * Find all NPM bridge enabled vendor packages.
      *
-     * @param Composer  $composer The Composer object for the root project.
-     * @param NpmBridge $bridge   The bridge to use.
+     * @param \Composer\Composer $composer The Composer object for the root project.
+     * @param NpmBridge $bridge The bridge to use.
      *
      * @return array<integer,PackageInterface> The list of NPM bridge enabled vendor packages.
      */

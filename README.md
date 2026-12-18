@@ -1,9 +1,3 @@
-> # No longer maintained
->
-> This package is no longer maintained. See [this statement] for more info.
->
-> [this statement]: https://gist.github.com/ezzatron/713a548735febe3d76f8ca831bc895c0
-
 # Composer NPM bridge
 
 *NPM integration for Composer packages.*
@@ -18,6 +12,10 @@
 [current coverage status]: https://codecov.io/github/eloquent/composer-npm-bridge
 [current version]: https://packagist.org/packages/eloquent/composer-npm-bridge
 [version-image]: https://img.shields.io/packagist/v/eloquent/composer-npm-bridge.svg?style=flat-square "This project uses semantic versioning"
+
+## History
+This repo is a fork of https://github.com/eloquent/composer-npm-bridge. The original project was archived as the creator moved away from PHP.
+This fork aims to keep the package alive in more recent PHP versions, but will likely not accept new features.
 
 ## Installation
 
