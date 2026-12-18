@@ -2,135 +2,311 @@
 
 namespace Eloquent\Composer\NpmBridge;
 
-use Eloquent\Phony\Phpunit\Phony;
+use Composer\Util\ProcessExecutor;
+use Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException;
+use Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Symfony\Component\Process\ExecutableFinder;
 
 class NpmClientTest extends TestCase
 {
+    private ProcessExecutor&MockObject $processExecutor;
+    private ExecutableFinder&MockObject $executableFinder;
+    private NpmClient $client;
+    private int $previousTimeout;
+    private array $calls = [];
+    private ?string $npmPath = '/path/to/npm';
+    private string | false $workingDirectory = '/path/to/cwd';
+
     protected function setUp(): void
     {
-        $this->processExecutor = Phony::mock('Composer\Util\ProcessExecutor');
-        $this->executableFinder = Phony::mock('Symfony\Component\Process\ExecutableFinder');
-        $this->getcwd = Phony::stub();
-        $this->chdir = Phony::stub();
+        $this->previousTimeout = ProcessExecutor::getTimeout();
+        ProcessExecutor::setTimeout(127);
+
+        $this->processExecutor = $this->getMockBuilder(ProcessExecutor::class)
+            ->disableOriginalConstructor()->onlyMethods(['execute'])->getMock();
+
+        $this->executableFinder = $this->createMock(ExecutableFinder::class);
+        $this->executableFinder->method('find')->willReturnCallback(fn (): ?string => $this->npmPath);
+
         $this->client = new NpmClient(
-            $this->processExecutor->get(),
-            $this->executableFinder->get(),
-            $this->getcwd,
-            $this->chdir,
-            $this->processExecutor->className()
+            $this->processExecutor,
+            $this->executableFinder,
+            function (): string | false {
+                $this->calls[] = ['getcwd'];
+
+                return $this->workingDirectory;
+            },
+            function (string $path): bool {
+                $this->calls[] = ['chdir', $path];
+
+                return true;
+            }
         );
-
-        $this->processExecutor->execute->returns(0);
-        $this->executableFinder->find->with('npm')->returns('/path/to/npm');
-        $this->getcwd->returns('/path/to/cwd');
-
-        $this->processExecutorClass = Phony::onStatic($this->processExecutor);
     }
 
-    public function testInstall()
+    protected function tearDown(): void
     {
+        try {
+            self::assertSame(127, ProcessExecutor::getTimeout(), 'The original process timeout must be restored.');
+        } finally {
+            ProcessExecutor::setTimeout($this->previousTimeout);
+        }
+    }
+
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testInstall(): void
+    {
+        $this->expectExecution("'/path/to/npm' 'install'");
+
         $this->client->install();
 
-        Phony::inOrder(
-            $this->executableFinder->find->calledWith('npm'),
-            $this->processExecutorClass->getTimeout->called(),
-            $this->processExecutorClass->setTimeout->calledWith(NpmClient::DEFAULT_TIMEOUT),
-            $this->processExecutor->execute->calledWith("'/path/to/npm' 'install'"),
-            $this->processExecutorClass->setTimeout->calledWith(
-                $this->processExecutorClass->getTimeout->firstCall()->returnValue()
-            )
-        );
-        $this->chdir->never()->called();
+        self::assertSame([['execute', "'/path/to/npm' 'install'", NpmClient::DEFAULT_TIMEOUT]], $this->calls);
     }
 
-    public function testInstallWithWorkingDirectory()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testInstallWithWorkingDirectory(): void
     {
+        $this->expectExecution("'/path/to/npm' 'install'");
+
         $this->client->install('/path/to/project');
 
-        Phony::inOrder(
-            $this->chdir->calledWith('/path/to/project'),
-            $this->processExecutor->execute->calledWith("'/path/to/npm' 'install'"),
-            $this->chdir->calledWith('/path/to/cwd')
-        );
+        self::assertSame([
+            ['getcwd'],
+            ['chdir', '/path/to/project'],
+            ['execute', "'/path/to/npm' 'install'", NpmClient::DEFAULT_TIMEOUT],
+            ['chdir', '/path/to/cwd'],
+        ], $this->calls);
     }
 
-    public function testInstallWithoutDevMode()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testInstallWithoutDevMode(): void
     {
+        $this->expectExecution("'/path/to/npm' 'install' '--omit=dev'");
+
         $this->client->install(null, false);
-
-        $this->processExecutor->execute->calledWith("'/path/to/npm' 'install' '--production'");
     }
 
-    public function testInstallFailureNpmNotFound()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testInstallWithCustomTimeout(): void
     {
-        $this->executableFinder->find->with('npm')->returns(null);
+        $this->expectExecution("'/path/to/npm' 'install'", timeout: 42);
 
-        $this->expectException('Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException');
+        $this->client->install(null, true, 42);
+    }
+
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testInstallFailureNpmNotFound(): void
+    {
+        $this->npmPath = null;
+        $this->processExecutor->expects(self::never())->method('execute');
+
+        $this->expectException(NpmNotFoundException::class);
         $this->client->install('/path/to/project');
     }
 
-    public function testInstallFailureCommandFailed()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testInstallFailureCommandFailed(): void
     {
-        $this->processExecutor->execute->returns(1);
+        $this->expectExecution("'/path/to/npm' 'install'", exitCode: 1);
+        $this->expectException(NpmCommandFailedException::class);
 
-        $this->expectException('Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException');
-        $this->client->install('/path/to/project');
+        try {
+            $this->client->install('/path/to/project');
+        } catch (NpmCommandFailedException $exception) {
+            self::assertSame([
+                ['getcwd'],
+                ['chdir', '/path/to/project'],
+                ['execute', "'/path/to/npm' 'install'", NpmClient::DEFAULT_TIMEOUT],
+                ['chdir', '/path/to/cwd'],
+            ], $this->calls);
+
+            throw $exception;
+        }
     }
 
-    public function testUpdate()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testUpdate(): void
     {
+        $this->expectExecution("'/path/to/npm' 'update'");
+
         $this->client->update();
 
-        Phony::inOrder(
-            $this->executableFinder->find->calledWith('npm'),
-            $this->processExecutorClass->getTimeout->called(),
-            $this->processExecutorClass->setTimeout->calledWith(NpmClient::DEFAULT_TIMEOUT),
-            $this->processExecutor->execute->calledWith("'/path/to/npm' 'update'"),
-            $this->processExecutorClass->setTimeout->calledWith(
-                $this->processExecutorClass->getTimeout->firstCall()->returnValue()
-            )
-        );
-        $this->chdir->never()->called();
+        self::assertSame([['execute', "'/path/to/npm' 'update'", NpmClient::DEFAULT_TIMEOUT]], $this->calls);
     }
 
-    public function testUpdateWithWorkingDirectory()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testUpdateWithWorkingDirectory(): void
     {
+        $this->expectExecution("'/path/to/npm' 'update'");
+
         $this->client->update('/path/to/project');
 
-        Phony::inOrder(
-            $this->chdir->calledWith('/path/to/project'),
-            $this->processExecutor->execute->calledWith("'/path/to/npm' 'update'"),
-            $this->chdir->calledWith('/path/to/cwd')
-        );
+        self::assertSame([
+            ['getcwd'],
+            ['chdir', '/path/to/project'],
+            ['execute', "'/path/to/npm' 'update'", NpmClient::DEFAULT_TIMEOUT],
+            ['chdir', '/path/to/cwd'],
+        ], $this->calls);
     }
 
-    public function testUpdateFailureNpmNotFound()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testUpdateWithCustomTimeout(): void
     {
-        $this->executableFinder->find->with('npm')->returns(null);
+        $this->expectExecution("'/path/to/npm' 'update'", timeout: 42);
 
-        $this->expectException('Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException');
+        $this->client->update(null, 42);
+    }
+
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testUpdateFailureNpmNotFound(): void
+    {
+        $this->npmPath = null;
+        $this->processExecutor->expects(self::never())->method('execute');
+
+        $this->expectException(NpmNotFoundException::class);
         $this->client->update('/path/to/project');
     }
 
-    public function testUpdateFailureCommandFailed()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testUpdateFailureCommandFailed(): void
     {
-        $this->processExecutor->execute->returns(1);
+        $this->expectExecution("'/path/to/npm' 'update'", exitCode: 1);
 
-        $this->expectException('Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException');
+        $this->expectException(NpmCommandFailedException::class);
         $this->client->update('/path/to/project');
     }
 
-    public function testIsAvailableTrue()
+    public function testIsAvailableTrue(): void
     {
-        $this->executableFinder->find->with('npm')->returns('/path/to/npm');
-
-        $this->assertTrue($this->client->isAvailable());
+        self::assertTrue($this->client->isAvailable());
     }
 
-    public function testIsAvailableFalse()
+    public function testIsAvailableFalse(): void
     {
-        $this->executableFinder->find->with('npm')->returns(null);
-        $this->assertFalse($this->client->isAvailable());
+        $this->npmPath = null;
+
+        self::assertFalse($this->client->isAvailable());
+    }
+
+    public function testNpmLookupIsCached(): void
+    {
+        $finder = $this->createMock(ExecutableFinder::class);
+        $finder->expects(self::once())->method('find')->with('npm')->willReturn('/path/to/npm');
+        $client = new NpmClient($this->processExecutor, $finder);
+
+        self::assertTrue($client->isAvailable());
+        self::assertTrue($client->isAvailable());
+    }
+
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testFailedGetcwdDoesNotExecuteNpm(): void
+    {
+        $this->workingDirectory = false;
+        $this->processExecutor->expects(self::never())->method('execute');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unable to determine the current working directory.');
+
+        try {
+            $this->client->install('/path/to/project');
+        } catch (RuntimeException $exception) {
+            self::assertSame([['getcwd']], $this->calls);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testDefaultCallbacksRestoreWorkingDirectory(): void
+    {
+        $previousDirectory = getcwd();
+        self::assertNotFalse($previousDirectory);
+
+        $directory = realpath(sys_get_temp_dir());
+        self::assertNotFalse($directory);
+
+        $client = new NpmClient($this->processExecutor, $this->executableFinder);
+
+        $this->processExecutor->expects(self::once())->method('execute')
+            ->with("'/path/to/npm' 'install'")
+            ->willReturnCallback(static function () use ($directory): int {
+                self::assertSame($directory, getcwd());
+                self::assertSame(NpmClient::DEFAULT_TIMEOUT, ProcessExecutor::getTimeout());
+
+                return 0;
+            });
+
+        try {
+            $client->install($directory);
+
+            self::assertSame($previousDirectory, getcwd());
+        } finally {
+            chdir($previousDirectory);
+        }
+    }
+
+    private function expectExecution(string $command, int $timeout = NpmClient::DEFAULT_TIMEOUT, int $exitCode = 0): void
+    {
+        $this->processExecutor->expects(self::once())->method('execute')->with($command)
+            ->willReturnCallback(function (string $actualCommand) use ($timeout, $exitCode): int {
+                self::assertSame($timeout, ProcessExecutor::getTimeout());
+                $this->calls[] = ['execute', $actualCommand, $timeout];
+
+                return $exitCode;
+            });
     }
 }

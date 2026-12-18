@@ -33,19 +33,19 @@ class NpmClient
      *
      * @param \Composer\Util\ProcessExecutor $processExecutor The process executor to use.
      * @param \Symfony\Component\Process\ExecutableFinder $executableFinder The executable finder to use.
-     * @param callable(): (string|false) $getcwd The getcwd() implementation to use.
-     * @param callable(string): bool $chdir The chdir() implementation to use.
+     * @param (callable(): (string|false))|null $getcwd The getcwd() implementation to use.
+     * @param (callable(string): bool)|null $chdir The chdir() implementation to use.
      * @param class-string<\Composer\Util\ProcessExecutor> $processExecutorClass The process executor class.
      */
     public function __construct(
         private readonly ProcessExecutor $processExecutor,
         private readonly ExecutableFinder $executableFinder,
-        callable $getcwd = 'getcwd',
-        callable $chdir = 'chdir',
+        ?callable $getcwd = null,
+        ?callable $chdir = null,
         string $processExecutorClass = ProcessExecutor::class
     ) {
-        $this->getcwd = $getcwd(...);
-        $this->chdir = $chdir(...);
+        $this->getcwd = $getcwd === null ? getcwd(...) : $getcwd(...);
+        $this->chdir = $chdir === null ? chdir(...) : $chdir(...);
 
         $this->getTimeout = $processExecutorClass::getTimeout(...);
         $this->setTimeout = $processExecutorClass::setTimeout(...);

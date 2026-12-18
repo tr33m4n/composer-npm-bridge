@@ -38,7 +38,7 @@
         "fix": "vendor/bin/rector process && vendor/bin/php-cs-fixer fix --diff",
         "test:lint": "vendor/bin/rector process --dry-run && vendor/bin/php-cs-fixer fix --dry-run --diff",
         "test:static": "vendor/bin/phpstan analyse --no-interaction --no-progress && vendor/bin/phpcs --standard=PSR12 ./src",
-        "test:unit": "vendor/bin/phpunit tests",
+        "test:unit": "vendor/bin/phpunit",
         "test": [
             "@test:lint",
             "@test:static",

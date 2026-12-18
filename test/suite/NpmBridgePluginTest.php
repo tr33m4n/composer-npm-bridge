@@ -6,90 +6,111 @@ use Composer\Composer;
 use Composer\IO\NullIO;
 use Composer\Script\Event;
 use Composer\Script\ScriptEvents;
-use Eloquent\Phony\Phpunit\Phony;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class NpmBridgePluginTest extends TestCase
 {
+    private NpmBridgeFactory&MockObject $bridgeFactory;
+
+    private NpmBridge&MockObject $bridge;
+
+    private NpmBridgePlugin $plugin;
+
+    private Composer $composer;
+
+    private NullIO $io;
+
+    private string | false $previousDisableSetting;
+
     protected function setUp(): void
     {
-        $this->bridgeFactory = Phony::mock('Eloquent\Composer\NpmBridge\NpmBridgeFactory');
-        $this->plugin = new NpmBridgePlugin($this->bridgeFactory->get());
-
-        $this->bridge = Phony::mock('Eloquent\Composer\NpmBridge\NpmBridge');
+        $this->bridgeFactory = $this->createMock(NpmBridgeFactory::class);
+        $this->bridge = $this->createMock(NpmBridge::class);
+        $this->plugin = new NpmBridgePlugin($this->bridgeFactory);
         $this->composer = new Composer();
         $this->io = new NullIO();
-
-        $this->bridgeFactory->createBridge->returns($this->bridge);
+        $this->previousDisableSetting = getenv('COMPOSER_NPM_BRIDGE_DISABLE');
     }
 
     protected function tearDown(): void
     {
-        Phony::restoreGlobalFunctions();
+        putenv($this->previousDisableSetting === false
+            ? 'COMPOSER_NPM_BRIDGE_DISABLE'
+            : 'COMPOSER_NPM_BRIDGE_DISABLE=' . $this->previousDisableSetting);
     }
 
-    public function testConstructorWithoutArguments()
+    public function testConstructorWithoutArguments(): void
     {
-        $this->assertInstanceOf('Eloquent\Composer\NpmBridge\NpmBridgePlugin', new NpmBridgePlugin());
+        self::assertInstanceOf(NpmBridgePlugin::class, new NpmBridgePlugin());
     }
 
-    public function testActivate()
+    public function testActivate(): void
     {
-        $classExists = Phony::spyGlobal('class_exists', __NAMESPACE__);
+        $this->bridgeFactory->expects(self::never())->method('createBridge');
+
         $this->plugin->activate($this->composer, $this->io);
 
-        $classExists->calledWith(NpmBridge::class);
-        $classExists->calledWith(NpmBridgeFactory::class);
-        $classExists->calledWith(NpmClient::class);
-        $classExists->calledWith(NpmBridge::class);
-        $classExists->calledWith(NpmVendorFinder::class);
+        foreach ([NpmBridge::class, NpmBridgeFactory::class, NpmClient::class, NpmVendorFinder::class] as $class) {
+            self::assertTrue(class_exists($class, false));
+        }
     }
 
-    public function testGetSubscribedEvents()
+    public function testGetSubscribedEvents(): void
     {
         putenv('COMPOSER_NPM_BRIDGE_DISABLE=1');
-        $this->assertSame(
-            [],
-            $this->plugin->getSubscribedEvents()
-        );
-        putenv('COMPOSER_NPM_BRIDGE_DISABLE=');
+        self::assertSame([], NpmBridgePlugin::getSubscribedEvents());
 
-        $this->assertSame(
-            [
-                ScriptEvents::POST_INSTALL_CMD => ['onPostInstallCmd', 1],
-                ScriptEvents::POST_UPDATE_CMD => ['onPostUpdateCmd', 1],
-            ],
-            $this->plugin->getSubscribedEvents()
-        );
+        putenv('COMPOSER_NPM_BRIDGE_DISABLE');
+
+        self::assertSame([
+            ScriptEvents::POST_INSTALL_CMD => ['onPostInstallCmd', 1],
+            ScriptEvents::POST_UPDATE_CMD => ['onPostUpdateCmd', 1],
+        ], NpmBridgePlugin::getSubscribedEvents());
     }
 
-    public function testOnPostInstallCmd()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testOnPostInstallCmd(): void
     {
+        $this->bridgeFactory->expects(self::once())->method('createBridge')
+            ->with($this->io)->willReturn($this->bridge);
+
+        $this->bridge->expects(self::once())->method('install')->with($this->composer, true);
+
         $this->plugin->onPostInstallCmd(new Event(ScriptEvents::POST_INSTALL_CMD, $this->composer, $this->io, true));
-
-        Phony::inOrder(
-            $this->bridgeFactory->createBridge->calledWith($this->io),
-            $this->bridge->install->calledWith($this->composer, true)
-        );
     }
 
-    public function testOnPostInstallCmdProductionMode()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testOnPostInstallCmdProductionMode(): void
     {
+        $this->bridgeFactory->expects(self::once())->method('createBridge')
+            ->with($this->io)->willReturn($this->bridge);
+
+        $this->bridge->expects(self::once())->method('install')->with($this->composer, false);
+
         $this->plugin->onPostInstallCmd(new Event(ScriptEvents::POST_INSTALL_CMD, $this->composer, $this->io, false));
-
-        Phony::inOrder(
-            $this->bridgeFactory->createBridge->calledWith($this->io),
-            $this->bridge->install->calledWith($this->composer, false)
-        );
     }
 
-    public function testOnPostUpdateCmd()
+    /**
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
+    public function testOnPostUpdateCmd(): void
     {
-        $this->plugin->onPostUpdateCmd(new Event(ScriptEvents::POST_UPDATE_CMD, $this->composer, $this->io));
+        $this->bridgeFactory->expects(self::once())->method('createBridge')
+            ->with($this->io)->willReturn($this->bridge);
 
-        Phony::inOrder(
-            $this->bridgeFactory->createBridge->calledWith($this->io),
-            $this->bridge->update->calledWith($this->composer)
-        );
+        $this->bridge->expects(self::once())->method('update')->with($this->composer);
+
+        $this->plugin->onPostUpdateCmd(new Event(ScriptEvents::POST_UPDATE_CMD, $this->composer, $this->io));
     }
 }
