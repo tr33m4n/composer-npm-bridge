@@ -28,7 +28,7 @@ class NpmBridgeFactory
      * @access private
      *
      * @param NpmVendorFinder $vendorFinder The vendor finder to use.
-     * @param NpmClient       $client       The client to use.
+     * @param NpmClient $client The client to use.
      */
     public function __construct(
         private readonly NpmVendorFinder $vendorFinder,

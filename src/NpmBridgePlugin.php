@@ -31,8 +31,8 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
     /**
      * Activate the plugin.
      *
-     * @param \Composer\Composer    $composer The main Composer object.
-     * @param \Composer\IO\IOInterface $io       The i/o interface to use.
+     * @param \Composer\Composer $composer The main Composer object.
+     * @param \Composer\IO\IOInterface $io The i/o interface to use.
      */
     public function activate(Composer $composer, IOInterface $io): void
     {
@@ -68,8 +68,8 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
      *
      * @param \Composer\Script\Event $event The event to handle.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
      */
     public function onPostInstallCmd(Event $event): void
     {
@@ -82,8 +82,8 @@ class NpmBridgePlugin implements PluginInterface, EventSubscriberInterface
      *
      * @param \Composer\Script\Event $event The event to handle.
      *
-     * @throws NpmNotFoundException      If the npm executable cannot be located.
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
      */
     public function onPostUpdateCmd(Event $event): void
     {

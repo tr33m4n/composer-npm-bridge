@@ -14,8 +14,8 @@ final class NpmCommandFailedException extends Exception
     /**
      * Construct a new NPM command failed exception.
      *
-     * @param string         $command The executed command.
-     * @param \Exception|null $cause   The cause, if available.
+     * @param string $command The executed command.
+     * @param \Exception|null $cause The cause, if available.
      */
     public function __construct(private readonly string $command, Exception $cause = null)
     {

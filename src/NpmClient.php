@@ -29,23 +29,22 @@ class NpmClient
      *
      * @access private
      *
-     * @param \Composer\Util\ProcessExecutor  $processExecutor      The process executor to use.
-     * @param \Symfony\Component\Process\ExecutableFinder $executableFinder     The executable finder to use.
-     * @param callable         $getcwd               The getcwd() implementation to use.
-     * @param callable         $chdir                The chdir() implementation to use.
-     * @param string           $processExecutorClass The ProcessExecutor implementation to use.
+     * @param \Composer\Util\ProcessExecutor $processExecutor The process executor to use.
+     * @param \Symfony\Component\Process\ExecutableFinder $executableFinder The executable finder to use.
+     * @param callable|string $getcwd The getcwd() implementation to use.
+     * @param callable|string $chdir The chdir() implementation to use.
+     * @param string $processExecutorClass The ProcessExecutor implementation to use.
      */
     public function __construct(
         private readonly ProcessExecutor $processExecutor,
         private readonly ExecutableFinder $executableFinder,
-        $getcwd = 'getcwd',
-        $chdir = 'chdir',
+        callable | string $getcwd = 'getcwd',
+        callable | string $chdir = 'chdir',
         string $processExecutorClass = ProcessExecutor::class
     ) {
         $this->getcwd = $getcwd;
         $this->chdir = $chdir;
 
-        $this->isNpmPathChecked = false;
         $this->getTimeout = [$processExecutorClass, 'getTimeout'];
         $this->setTimeout = [$processExecutorClass, 'setTimeout'];
     }
@@ -53,9 +52,9 @@ class NpmClient
     /**
      * Install NPM dependencies for the project at the supplied path.
      *
-     * @param string|null $path      The path to the NPM project, or null to use the current working directory.
-     * @param bool        $isDevMode True if dev dependencies should be included.
-     * @param int|null    $timeout   The process timeout, in seconds.
+     * @param string|null $path The path to the NPM project, or null to use the current working directory.
+     * @param bool $isDevMode True if dev dependencies should be included.
+     * @param int|null $timeout The process timeout, in seconds.
      *
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException      If the npm executable cannot be located.
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
@@ -76,13 +75,13 @@ class NpmClient
     /**
      * Update NPM dependencies for the project at the supplied path.
      *
-     * @param string|null $path    The path to the NPM project, or null to use the current working directory.
-     * @param int         $timeout The process timeout, in seconds.
+     * @param string|null $path The path to the NPM project, or null to use the current working directory.
+     * @param int|null $timeout The process timeout, in seconds.
      *
-     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException      If the npm executable cannot be located.
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException If the npm executable cannot be located.
      */
-    public function update(string $path = null, int $timeout = null): void
+    public function update(string $path = null, ?int $timeout = null): void
     {
         $timeout ??= self::DEFAULT_TIMEOUT;
 
@@ -99,6 +98,14 @@ class NpmClient
         return null !== $this->npmPath();
     }
 
+    /**
+     * @param array $arguments
+     * @param string|null $workingDirectoryPath
+     * @param int $timeout
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
     private function executeNpm(array $arguments, ?string $workingDirectoryPath, int $timeout): void
     {
         $npmPath = $this->npmPath();
@@ -140,6 +147,7 @@ class NpmClient
 
         return $this->npmPath;
     }
+
     private $getcwd;
     private $chdir;
     private ?string $npmPath = null;

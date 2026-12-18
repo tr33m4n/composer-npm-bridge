@@ -20,9 +20,9 @@ class NpmBridge
      *
      * @access private
      *
-     * @param \Composer\IO\IOInterface     $io           The i/o interface to use.
+     * @param \Composer\IO\IOInterface $io The i/o interface to use.
      * @param NpmVendorFinder $vendorFinder The vendor finder to use.
-     * @param NpmClient       $client       The NPM client to use.
+     * @param NpmClient $client The NPM client to use.
      */
     public function __construct(
         private readonly IOInterface $io,
@@ -34,8 +34,8 @@ class NpmBridge
     /**
      * Install NPM dependencies for a Composer project and its dependencies.
      *
-     * @param \Composer\Composer $composer  The main Composer object.
-     * @param bool     $isDevMode True if dev mode is enabled.
+     * @param \Composer\Composer $composer The main Composer object.
+     * @param bool $isDevMode True if dev mode is enabled.
      *
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException      If the npm executable cannot be located.
      * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException If the operation fails.
@@ -96,8 +96,8 @@ class NpmBridge
     /**
      * Returns true if the supplied package requires the Composer NPM bridge.
      *
-     * @param \Composer\Package\PackageInterface $package                The package to inspect.
-     * @param bool             $includeDevDependencies True if the dev dependencies should also be inspected.
+     * @param \Composer\Package\PackageInterface $package The package to inspect.
+     * @param bool $includeDevDependencies True if the dev dependencies should also be inspected.
      *
      * @return bool True if the package requires the bridge.
      */
@@ -122,6 +122,12 @@ class NpmBridge
         return false;
     }
 
+    /**
+     * @param \Composer\Composer $composer
+     * @return void
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmCommandFailedException
+     * @throws \Eloquent\Composer\NpmBridge\Exception\NpmNotFoundException
+     */
     private function installForVendors(Composer $composer): void
     {
         $this->io->write(
