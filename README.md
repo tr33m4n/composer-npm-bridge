@@ -11,7 +11,7 @@ This fork aims to keep the package alive in more recent PHP versions, but will l
 - Available as [Composer] package [tr33m4n/composer-npm-bridge].
 
 [composer]: http://getcomposer.org/
-[tr33m4n/composer-npm-bridge]: https://packagist.org/packages/eloquent/composer-npm-bridge
+[tr33m4n/composer-npm-bridge]: https://packagist.org/packages/tr33m4n/composer-npm-bridge
 
 ## Requirements
 
